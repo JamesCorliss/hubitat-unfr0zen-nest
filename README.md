@@ -1,5 +1,40 @@
 # unfr0zen Nest Zigbee for Hubitat
 
+## Project Scope
+
+This driver provides local Zigbee integration between unfr0zen-enabled Nest Learning Thermostats and Hubitat Elevation, without requiring Google cloud services, Home Assistant, or an MQTT broker.
+
+For users running Hubitat as their primary home automation platform, this driver allows existing Nest thermostats to remain useful as locally controlled devices.
+
+Unfr0zen also supports MQTT, which provides access to additional functionality, including weather information, advanced thermostat configuration, firmware updates, and extended diagnostics. Users requiring these features may benefit from running Home Assistant with MQTT alongside Hubitat. Zigbee and MQTT can operate concurrently.
+
+This driver is intentionally focused on core thermostat control, sensor reporting, and basic display management.
+
+## Version 0.4 — Beta
+
+New functionality:
+
+- Occupancy reporting through the Hubitat Motion Sensor capability.
+- Ambient light reporting in lux through the Illuminance Measurement capability.
+- Internal battery voltage reporting.
+- Backplate temperature reporting.
+- Sensor availability status attributes.
+
+## Testing and Known Limitations
+
+- Bench-tested on a second-generation Nest Learning Thermostat.
+- Tested on an installed third-generation Nest Learning Thermostat (Display-3.4).
+- Supported thermostat modes have been observed to correspond to the installed HVAC wiring on the tested third-generation thermostat.
+- Illuminance reporting is not supported by unfr0zen on the second-generation Nest.
+- Occupancy and illuminance reporting may be delayed by several minutes. These sensors should not be relied upon for immediate-response automations.
+- Backplate simulation mode may affect ambient light sensing, occupancy detection, and automatic display brightness.
+- Not all thermostat generations or HVAC equipment configurations have been tested.
+
+## Development Direction
+
+The driver is intended to remain a lightweight, independent Hubitat integration. Future development will primarily focus on bug fixes, reliability, and compatibility rather than duplicating the extended functionality available through MQTT.
+
+Community testing, issue reports, and contributions are welcome.
 A local Hubitat Elevation driver for Nest Learning Thermostats running [unfr0zen](https://unfr0zen.com/) with Zigbee enabled. It uses the thermostat's published [Zigbee protocol](https://unfr0zen.com/protocols/) through a Hubitat coordinator.
 
 **Version 0.3 — beta.** Initial testing used a second-generation Nest Learning Thermostat on the bench with unfr0zen 0.6.5 and a Hubitat C-8 Pro. Heating and cooling setpoint reporting, humidity formatting and display brightness commands have been checked on that setup. Other thermostat generations and real HVAC equipment operation still need testing.
