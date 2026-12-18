@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 /*
- * unfr0zen Nest Zigbee thermostat — bench driver, v0.3
+ * unfr0zen Nest Zigbee thermostat — bench driver, v0.4
  * Protocol: https://unfr0zen.com/protocols/
  *
  * Nest exposes the active target in both occupied setpoint attributes in
@@ -16,12 +16,18 @@ metadata {
         capability "TemperatureMeasurement"
         capability "RelativeHumidityMeasurement"
         capability "Battery"
+        capability "MotionSensor"
+        capability "IlluminanceMeasurement"
         capability "Refresh"
         capability "Configuration"
         attribute "heatingSetpointStatus", "string"
         attribute "coolingSetpointStatus", "string"
         attribute "screenBrightness", "number"
         attribute "screenBrightnessAuto", "enum", ["on", "off"]
+        attribute "batteryVoltage", "number"
+        attribute "backplateTemperature", "number"
+        attribute "motionSensorStatus", "enum", ["awaiting report", "available", "unavailable"]
+        attribute "illuminanceSensorStatus", "enum", ["awaiting report", "available", "unavailable"]
         command "setScreenBrightness", [[name: "Percent (0-100)", type: "NUMBER"]]
         command "enableAutoBrightness"
     }
@@ -47,6 +53,8 @@ void configure() {
         device.deleteCurrentState("heatingSetpoint")
         device.deleteCurrentState("coolingSetpoint")
     }
+    if (device.currentValue("motionSensorStatus") == null) event("motionSensorStatus", "awaiting report")
+    if (device.currentValue("illuminanceSensorStatus") == null) event("illuminanceSensorStatus", "awaiting report")
     runEvery5Minutes("refresh")
     refresh()
 }
@@ -55,7 +63,13 @@ void refresh() {
     List<String> commands = thermostatRead()
     commands += zigbee.readAttribute(0x0202, 0x0000, [destEndpoint: 1], 200)
     commands += zigbee.readAttribute(0x0405, 0x0000, [destEndpoint: 1], 200)
-    commands += zigbee.readAttribute(0x0001, 0x0021, [destEndpoint: 1], 200)
+    commands += zigbee.readAttribute(0x0001, [0x0020, 0x0021], [destEndpoint: 1], 200)
+    // Thermostat Occupancy and endpoint 57 both represent the same state.
+    commands += zigbee.readAttribute(0x0201, 0x0002, [destEndpoint: 1], 200)
+    commands += zigbee.readAttribute(0x0402, 0x0000, [destEndpoint: 2], 200)
+    // Endpoint 58 is optional (Gen 3 and Thermostat E only). An absent
+    // endpoint may never answer; leave its sensor status awaiting a report.
+    commands += zigbee.readAttribute(0x0400, 0x0000, [destEndpoint: 58], 200)
     commands += screenRead()
     transmit(commands)
 }
@@ -87,11 +101,12 @@ void parse(String description) {
     if (!description.startsWith("read attr -")) return
     Map message = zigbee.parseDescriptionAsMap(description)
     if (!message) return
-    if (message.endpoint?.equalsIgnoreCase("2A") || message.endpoint?.equalsIgnoreCase("2B")) {
+    String endpoint = message.endpoint?.toUpperCase()
+    if (endpoint in ["2A", "2B"]) {
         parseScreen(message)
         return
     }
-    if (message.endpoint != "01") return
+    if (!(endpoint in ["01", "02", "39", "3A"])) return
 
     Map<Integer, Integer> attributes = [:]
     List<Map> entries = [message]
@@ -102,8 +117,22 @@ void parse(String description) {
         }
     }
 
+    // Keep backplate temperature distinct from the thermostat's room value.
+    if (endpoint == "02" && message.clusterInt == 0x0402) {
+        Integer temperature = signedTemperature(attributes[0x0000])
+        if (temperature != null) publishTemperature("backplateTemperature", temperature)
+    }
+    if (endpoint == "39" && message.clusterInt == 0x0406) {
+        parseOccupancy(attributes[0x0000])
+    }
+    if (endpoint == "3A" && message.clusterInt == 0x0400) {
+        parseIlluminance(attributes[0x0000])
+    }
+    if (endpoint != "01") return
+
     switch (message.clusterInt) {
         case 0x0201:
+            parseOccupancy(attributes[0x0002])
             parseThermostat(attributes, message.command == "0A" || message.command == "0a")
             break
         case 0x0202:
@@ -123,8 +152,36 @@ void parse(String description) {
         case 0x0001:
             Integer battery = attributes[0x0021]
             if (battery != null && battery <= 200) event("battery", Math.round(battery / 2.0), "%")
+            Integer voltage = attributes[0x0020]
+            if (voltage != null && voltage < 0xFF) event("batteryVoltage", voltage / 10.0, "V")
             break
     }
+}
+
+private void parseOccupancy(Integer raw) {
+    if (raw == null) return
+    // This is occupancy inferred by Nest, not instantaneous PIR motion.
+    // The thermostat controls when occupancy clears; do not impose a timer.
+    if (raw in [0, 1]) {
+        event("motion", (raw & 0x01) != 0 ? "active" : "inactive")
+        event("motionSensorStatus", "available")
+    } else {
+        event("motionSensorStatus", "unavailable")
+        device.deleteCurrentState("motion")
+    }
+}
+
+private void parseIlluminance(Integer raw) {
+    if (raw == null) return
+    // 0xFFFF means no measurement; 0 is a valid reading below one lux.
+    if (raw == 0xFFFF) {
+        event("illuminanceSensorStatus", "unavailable")
+        device.deleteCurrentState("illuminance")
+        return
+    }
+    Long lux = raw == 0 ? 0L : Math.round(Math.pow(10.0, (raw - 1) / 10000.0))
+    event("illuminance", lux, "lx")
+    event("illuminanceSensorStatus", "available")
 }
 
 private void parseScreen(Map message) {
