@@ -93,6 +93,10 @@ When using the brightness controls:
 
 Zigbee and MQTT can be enabled together in unfr0zen. See the project's [integration documentation](https://unfr0zen.com/integrations/) for other control options, including schedules and additional configuration through Home Assistant.
 
+## Questions and feedback
+
+Ask questions and share test results in the [Hubitat Community topic](https://community.hubitat.com/t/beta-unfr0zen-nest-zigbee-local-control-of-nest-learning-thermostats/168444).
+
 ## Reporting issues
 
 Please include the thermostat generation, Nest firmware version, unfr0zen version, Hubitat platform version, and a description of the behavior. Logs for the relevant operation are helpful. Remove any credentials, network details, serial numbers or other personal information before posting logs.
