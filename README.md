@@ -10,6 +10,18 @@ Unfr0zen also supports MQTT, which provides access to additional functionality, 
 
 This driver is intentionally focused on core thermostat control, sensor reporting, and basic display management.
 
+## Before you install
+
+- **European 2nd and 3rd generation units with a Heat Link:** using Zigbee takes over the radio that the thermostat uses for its wireless Heat Link connection. **If your heating is controlled over that wireless link, do not enable Zigbee**: the thermostat could lose control of the heating. Check the [unfr0zen documentation](https://unfr0zen.com/integrations/) for your wiring first.
+- **No C wire:** a thermostat wired with R but no C wire joins as a sleepy end device. It does not repeat for other Zigbee devices, and commands can take up to about 5 seconds to arrive.
+- **1st generation Nest Learning Thermostats** cannot use this driver, because unfr0zen has no Zigbee support for them.
+
+## Version 0.5.0 — Beta
+
+- New driver namespace, `JamesCorliss`. See [Upgrading](#upgrading-from-04-or-earlier) if you already use the driver.
+- Import URL and Hubitat Package Manager manifest.
+- Debug logging turns itself off after 30 minutes.
+
 ## Version 0.4 — Beta
 
 New functionality:
@@ -22,11 +34,11 @@ New functionality:
 
 ## Testing and Known Limitations
 
-- Bench-tested on a second-generation Nest Learning Thermostat.
+- Bench-tested on a second-generation Nest Learning Thermostat with unfr0zen 0.6.5 and a Hubitat C-8 Pro. Heating and cooling setpoint reporting, humidity formatting and display brightness commands were checked on that setup.
 - Tested on an installed third-generation Nest Learning Thermostat (Display-3.4).
 - Supported thermostat modes have been observed to correspond to the installed HVAC wiring on the tested third-generation thermostat.
 - Illuminance reporting is not supported by unfr0zen on the second-generation Nest.
-- Occupancy and illuminance reporting may be delayed by several minutes. These sensors should not be relied upon for immediate-response automations.
+- Occupancy and illuminance reporting may be delayed by several minutes, and unfr0zen keeps occupancy active for 15 minutes after motion. These sensors should not be relied upon for immediate-response automations.
 - Backplate simulation mode may affect ambient light sensing, occupancy detection, and automatic display brightness.
 - Not all thermostat generations or HVAC equipment configurations have been tested.
 
@@ -35,9 +47,10 @@ New functionality:
 The driver is intended to remain a lightweight, independent Hubitat integration. Future development will primarily focus on bug fixes, reliability, and compatibility rather than duplicating the extended functionality available through MQTT.
 
 Community testing, issue reports, and contributions are welcome.
-A local Hubitat Elevation driver for Nest Learning Thermostats running [unfr0zen](https://unfr0zen.com/) with Zigbee enabled. It uses the thermostat's published [Zigbee protocol](https://unfr0zen.com/protocols/) through a Hubitat coordinator.
 
-**Version 0.3 — beta.** Initial testing used a second-generation Nest Learning Thermostat on the bench with unfr0zen 0.6.5 and a Hubitat C-8 Pro. Heating and cooling setpoint reporting, humidity formatting and display brightness commands have been checked on that setup. Other thermostat generations and real HVAC equipment operation still need testing.
+## How it works
+
+A local Hubitat Elevation driver for Nest Learning Thermostats running [unfr0zen](https://unfr0zen.com/) with Zigbee enabled. It uses the thermostat's published [Zigbee protocol](https://unfr0zen.com/protocols/) through a Hubitat coordinator.
 
 ## Features
 
@@ -49,12 +62,24 @@ A local Hubitat Elevation driver for Nest Learning Thermostats running [unfr0zen
 ## Installation
 
 1. Use the upstream [unfr0zen instructions](https://unfr0zen.com/install/) to configure your thermostat with Zigbee.
-2. In Hubitat, open **Drivers Code → New Driver**. Paste the contents of [Unfr0zen_Nest_Zigbee.groovy](Unfr0zen_Nest_Zigbee.groovy) and save.
+2. Install the driver in one of these ways:
+   - **Hubitat Package Manager:** choose **Install → From a URL** and enter `https://raw.githubusercontent.com/JamesCorliss/hubitat-unfr0zen-nest/main/packageManifest.json`.
+   - **By hand:** open **Drivers Code → New Driver**, choose **Import**, enter `https://raw.githubusercontent.com/JamesCorliss/hubitat-unfr0zen-nest/main/Unfr0zen_Nest_Zigbee.groovy`, and save.
 3. Join the thermostat to Hubitat as a Zigbee device.
 4. Open the device page, select **unfr0zen Nest Zigbee** as the device Type, save the device, then run **Configure**. Use **Refresh** to request its current states.
 5. Initialize both setpoints while the thermostat is in Off or Auto mode. Wait for each mode change to be confirmed before sending a setpoint.
 
 The driver has no automatic pairing fingerprint. It can be manually selected for an existing thermostat device without deleting that device or its automation references.
+
+### Upgrading from 0.4 or earlier
+
+The namespace changed from `local` to `JamesCorliss`, so Hubitat treats this as a new driver. Keep the old driver until the switch is done:
+
+1. Install 0.5.0 as a new driver, using either method above.
+2. On the thermostat's device page, set **Type** to the new **unfr0zen Nest Zigbee** driver, save the device, and run **Configure**.
+3. Check that the mode and setpoints are right, then delete the old driver from **Drivers Code**. Both have the same name, so check the namespace first.
+
+The device and its automations stay in place.
 
 ## Setpoint behavior
 

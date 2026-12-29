@@ -1,0 +1,19 @@
+{
+  "packageName": "unfr0zen Nest Zigbee",
+  "author": "James Corliss",
+  "version": "0.5.0",
+  "minimumHEVersion": "0.0",
+  "dateReleased": "2026-12-29",
+  "documentationLink": "https://github.com/JamesCorliss/hubitat-unfr0zen-nest/blob/main/README.md",
+  "licenseFile": "https://raw.githubusercontent.com/JamesCorliss/hubitat-unfr0zen-nest/main/LICENSE",
+  "releaseNotes": "0.5.0: New namespace (JamesCorliss), import URL, Hubitat Package Manager support, and debug logging that turns off after 30 minutes. If you installed an earlier version by hand, see Upgrading in the README.",
+  "drivers": [
+    {
+      "id": "a7f2df74-04be-4503-b8f0-430e0342b8cd",
+      "name": "unfr0zen Nest Zigbee",
+      "namespace": "JamesCorliss",
+      "location": "https://raw.githubusercontent.com/JamesCorliss/hubitat-unfr0zen-nest/main/Unfr0zen_Nest_Zigbee.groovy",
+      "required": true
+    }
+  ]
+}

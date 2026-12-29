@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 /*
- * unfr0zen Nest Zigbee thermostat — bench driver, v0.4
+ * unfr0zen Nest Zigbee thermostat — beta driver, v0.5.0
  * Protocol: https://unfr0zen.com/protocols/
  *
  * Nest exposes the active target in both occupied setpoint attributes in
@@ -10,7 +10,12 @@
  */
 
 metadata {
-    definition(name: "unfr0zen Nest Zigbee", namespace: "local", author: "Local Automation") {
+    definition(
+        name: "unfr0zen Nest Zigbee",
+        namespace: "JamesCorliss",
+        author: "James Corliss",
+        importUrl: "https://raw.githubusercontent.com/JamesCorliss/hubitat-unfr0zen-nest/main/Unfr0zen_Nest_Zigbee.groovy"
+    ) {
         capability "Actuator"
         capability "Thermostat"
         capability "TemperatureMeasurement"
@@ -32,7 +37,7 @@ metadata {
         command "enableAutoBrightness"
     }
     preferences {
-        input name: "logEnable", type: "bool", title: "Enable debug logging", defaultValue: true
+        input name: "logEnable", type: "bool", title: "Enable debug logging (turns off after 30 minutes)", defaultValue: true
         input name: "restoreManualBrightness", type: "bool", title: "Restore manual brightness whenever Auto is re-enabled", defaultValue: false
         input name: "preferredBrightness", type: "number", title: "Preferred manual brightness (%)", range: "1..100", defaultValue: 66
     }
@@ -55,8 +60,16 @@ void configure() {
     }
     if (device.currentValue("motionSensorStatus") == null) event("motionSensorStatus", "awaiting report")
     if (device.currentValue("illuminanceSensorStatus") == null) event("illuminanceSensorStatus", "awaiting report")
+    if (logEnable) runIn(1800, "logsOff", [overwrite: true])
+    // unfr0zen reports changes by itself and ignores Configure Reporting, so
+    // no reporting setup is needed. This poll is only a backstop.
     runEvery5Minutes("refresh")
     refresh()
+}
+
+void logsOff() {
+    log.info "Debug logging disabled."
+    device.updateSetting("logEnable", [value: "false", type: "bool"])
 }
 
 void refresh() {
